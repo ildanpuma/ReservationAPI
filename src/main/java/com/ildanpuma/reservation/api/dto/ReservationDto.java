@@ -1,0 +1,40 @@
+package com.ildanpuma.reservation.api.dto;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+public class ReservationDto {
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CreateRequest {
+        @NotNull(message = "carId is required")
+        private String carId;
+
+        @NotNull(message = "startAt is required")
+        private LocalDateTime startAt;
+
+        @NotNull(message = "endAt is required")
+        private LocalDateTime endAt;
+
+        @NotNull(message = "userId is required")
+        private String userId;
+    }
+
+    @Getter
+    @Builder
+    public static class Response {
+        private String id;
+        private String carId;
+        private String userId;
+        private LocalDateTime startAt;
+        private LocalDateTime endAt;
+        private String status;
+    }
+}
