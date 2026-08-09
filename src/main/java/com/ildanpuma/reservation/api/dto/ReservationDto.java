@@ -1,6 +1,7 @@
 package com.ildanpuma.reservation.api.dto;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,6 +16,7 @@ public class ReservationDto {
     @AllArgsConstructor
     public static class CreateRequest {
         @NotNull(message = "carId is required")
+        @Size(max = 3000)
         private String carId;
 
         @NotNull(message = "startAt is required")
@@ -24,6 +26,7 @@ public class ReservationDto {
         private LocalDateTime endAt;
 
         @NotNull(message = "userId is required")
+        @Size(max = 3000)
         private String userId;
     }
 
