@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component;
 import java.util.Random;
 
 @Component
-public class FakeInventoryClient implements InventoryClient {
+public class SimulatedInventoryClient implements InventoryClient {
     private final Random random = new Random();
 
     @Override

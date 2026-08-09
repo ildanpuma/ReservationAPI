@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Repository
-public class InMemoryReservationRepo implements ReservationRepo {
+public class DefaultReservationRepo implements ReservationRepo {
 
     private final Map<String, Reservation> store = new ConcurrentHashMap<>();
 

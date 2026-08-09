@@ -5,9 +5,10 @@ import com.ildanpuma.reservation.domain.Reservation;
 import com.ildanpuma.reservation.domain.ReservationIdGenerator;
 import com.ildanpuma.reservation.domain.ReservationRepo;
 import com.ildanpuma.reservation.infrastructure.InventoryClient;
+import com.ildanpuma.reservation.infrastructure.LockManager;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-//import org.springframework.transaction.annotation.Transactional;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -21,12 +22,21 @@ public class ReservationService {
     private final ReservationRepo reservationRepo;
     private final InventoryClient inventoryClient;
     private final ReservationIdGenerator idGenerator;
+    private final LockManager lockManager;
 
-    // @Transactional
     public String createReservation(ReservationDto.CreateRequest request) {
         // 종료 시간이 시작 시간보다 빠른지 확인
         if (request.getEndAt().isBefore(request.getStartAt())) {
             throw new IllegalArgumentException("Invalid date range: end time is before start time.");
+        }
+
+        // 락키 생성
+        String lockKey = String.format("lock:reservation:%s:%s:%s",
+                request.getUserId(), request.getCarId(), request.getStartAt());
+
+        // 락 유지
+        if (!lockManager.tryLock(lockKey, 3000)) {
+            return "duplicate";
         }
 
         // 정상응답이면 저장, 지연이면 timeout, 에러면 사용자에게 에러 응답
@@ -57,6 +67,9 @@ public class ReservationService {
             return "error";
         } catch (Exception e) {
             return "error";
+        } finally {
+            // 작업이 성공하든 예외가 발생하든 반드시 락 해제
+            lockManager.unlock(lockKey);
         }
     }
 }
