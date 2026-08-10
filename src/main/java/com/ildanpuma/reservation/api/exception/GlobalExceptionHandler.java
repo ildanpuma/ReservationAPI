@@ -1,0 +1,88 @@
+package com.ildanpuma.reservation.api.exception;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.TimeoutException;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    /**
+     * DTO 검증 예외 처리 (@NotNull, @Size)
+     * 상태 코드: 400 Bad Request
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex) {
+        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
+            log.error("Validation error - field: [{}], message: [{}]", error.getField(), error.getDefaultMessage());
+        }
+
+        Map<String, String> errorResponse = new HashMap<>();
+        errorResponse.put("message", "필수 정보 칸이 비어있습니다.");
+        
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    /**
+     * 비즈니스 로직 검증 예외 처리 (IllegalArgumentException)
+     * 상태 코드: 400 Bad Request
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleIllegalArgumentException(IllegalArgumentException ex) {
+        log.warn("IllegalArgumentException: {}", ex.getMessage(), ex);
+        
+        Map<String, String> error = new HashMap<>();
+        error.put("message", "잘못된 요청입니다. 입력값을 다시 확인해 주세요.");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    }
+
+    /**
+     * 락 관련 예외 처리
+     * 상태 코드: 409 Conflict
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> handleLockException(IllegalStateException ex) {
+        log.warn("Lock/Concurrency conflict: {}", ex.getMessage(), ex);
+        
+        Map<String, String> error = new HashMap<>();
+        error.put("message", "이미 처리 중이거나 이미 처리된 예약 요청입니다.");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    /**
+     * 외부 API 통신 지연 (TimeoutException)
+     * 상태 코드: 504 Gateway Timeout
+     */
+    @ExceptionHandler(TimeoutException.class)
+    public ResponseEntity<Map<String, String>> handleTimeoutException(TimeoutException ex) {
+        log.error("TimeoutException during external Service call: {}", ex.getMessage(), ex);
+        
+        Map<String, String> error = new HashMap<>();
+        error.put("message", "서비스 이용에 불편을 드려 죄송합니다.\n 잠시 시스템이 불안정하여 예약을 완료하지 못했습니다.\n 잠시 후 다시 시도해 주세요.");
+        return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).body(error);
+    }
+
+    /**
+     * 기타 모든 서버 내/외부 예외 (Exception)
+     * 상태 코드: 500 Internal Server Error
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, String>> handleGeneralException(Exception ex) {
+        log.error("Unhandled Exception: {}", ex.getMessage(), ex);
+        
+        Map<String, String> error = new HashMap<>();
+        error.put("message", "서비스 이용에 불편을 드려 죄송합니다.\n 잠시 시스템이 불안정하여 예약을 완료하지 못했습니다.\n 잠시 후 다시 시도해 주세요.");
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+    }
+}

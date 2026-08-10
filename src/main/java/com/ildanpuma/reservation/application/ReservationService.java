@@ -24,7 +24,7 @@ public class ReservationService {
     private final ReservationIdGenerator idGenerator;
     private final LockManager lockManager;
 
-    public String createReservation(ReservationDto.CreateRequest request) {
+    public String createReservation(ReservationDto.CreateRequest request) throws Exception {
         // 종료 시간이 시작 시간보다 빠른지 확인
         if (request.getEndAt().isBefore(request.getStartAt())) {
             throw new IllegalArgumentException("Invalid date range: end time is before start time.");
@@ -36,7 +36,7 @@ public class ReservationService {
 
         // 락 유지
         if (!lockManager.tryLock(lockKey, 3000)) {
-            return "duplicate";
+            throw new IllegalStateException("이미 처리 중이거나 이미 처리된 예약 요청입니다.");
         }
 
         // 정상응답이면 저장, 지연이면 timeout, 에러면 사용자에게 에러 응답
@@ -58,15 +58,15 @@ public class ReservationService {
                 reservationRepo.save(reservation);
                 return reservation.getId();
             } else {
-                return "fail";
+                throw new RuntimeException("재고 확인에 실패했습니다.");
             }
         } catch (CompletionException e) {
             if (e.getCause() instanceof TimeoutException) {
-                return "timeout";
+                throw (TimeoutException) e.getCause();
             }
-            return "error";
+            throw e;
         } catch (Exception e) {
-            return "error";
+            throw e;
         } finally {
             // 작업이 성공하든 예외가 발생하든 반드시 락 해제
             lockManager.unlock(lockKey);
