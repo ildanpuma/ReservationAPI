@@ -261,6 +261,22 @@
             </form>
             <div id="queryResult" class="result-box">결과가 여기에 표시됩니다.</div>
         </div>
+
+        <!-- Failure Log Card -->
+        <div class="card">
+            <h2>📋 실패 내역 조회</h2>
+            <form id="failListForm">
+                <div class="form-group">
+                    <label for="failLimit">조회 개수 (Limit)</label>
+                    <input type="number" id="failLimit" placeholder="최대 100건" value="10" min="1" max="100" required>
+                </div>
+                <button type="submit" id="failBtn" style="background: #ec4899;">
+                    <span class="spinner" id="failSpinner"></span>
+                    내역 조회 (GET)
+                </button>
+            </form>
+            <div id="failResult" class="result-box">결과가 여기에 표시됩니다.</div>
+        </div>
     </div>
 
     <div id="toast">메시지</div>
@@ -350,6 +366,39 @@
 
                 if (response.ok) {
                     showToast('조회 성공!');
+                } else {
+                    resultBox.classList.add('error');
+                    showToast('조회 실패', true);
+                }
+            } catch (error) {
+                resultBox.classList.add('error');
+                resultBox.textContent = '서버 통신 오류: ' + error.message;
+                showToast('네트워크 오류', true);
+            } finally {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+            }
+        });
+
+        // Query Failure Log
+        document.getElementById('failListForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('failBtn');
+            const spinner = document.getElementById('failSpinner');
+            const resultBox = document.getElementById('failResult');
+            const limit = document.getElementById('failLimit').value;
+
+            btn.disabled = true;
+            spinner.style.display = 'block';
+            resultBox.classList.remove('error');
+
+            try {
+                const response = await fetch(`/api/reservations/faillist/${limit}`);
+                const data = await response.json();
+                resultBox.textContent = JSON.stringify(data, null, 2);
+
+                if (response.ok) {
+                    showToast('실패 내역 조회 성공!');
                 } else {
                     resultBox.classList.add('error');
                     showToast('조회 실패', true);

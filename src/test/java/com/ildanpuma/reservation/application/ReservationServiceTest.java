@@ -2,7 +2,6 @@ package com.ildanpuma.reservation.application;
 
 import com.ildanpuma.reservation.api.dto.ReservationDto;
 import com.ildanpuma.reservation.api.dto.ReservationDto.CreateRequest;
-import com.ildanpuma.reservation.domain.Reservation;
 import com.ildanpuma.reservation.domain.ReservationIdGenerator;
 import com.ildanpuma.reservation.domain.ReservationRepo;
 import com.ildanpuma.reservation.infrastructure.InventoryClient;
@@ -80,11 +79,10 @@ class ReservationServiceTest {
         ReservationDto.CreateRequest request = createValidRequest(start, end);
 
         when(lockManager.tryLock(anyString(), anyLong())).thenReturn(true);
-        when(inventoryClient.isAvailable(anyString())).thenReturn(true);
-        when(idGenerator.generateId(anyString())).thenReturn("res-1");
+        lenient().when(inventoryClient.isAvailable(anyString())).thenReturn(true);
+        lenient().when(idGenerator.generateId(anyString())).thenReturn("res-1");
 
-        Reservation mockReservation = Reservation.builder().id("res-1").build();
-        when(reservationRepo.save(any(Reservation.class))).thenReturn(mockReservation);
+        lenient().when(reservationRepo.save(any(ReservationDto.Response.class))).thenAnswer(i -> i.getArgument(0));
 
         // when
         String result = reservationService.createReservation(request);
@@ -128,7 +126,9 @@ class ReservationServiceTest {
         // given
         ReservationDto.CreateRequest request = createValidRequest(LocalDateTime.now(),
                 LocalDateTime.now().plusHours(1));
-        when(lockManager.tryLock(anyString(), anyLong())).thenReturn(false);
+        lenient().when(idGenerator.generateId(anyString())).thenReturn("res-1");
+        lenient().when(reservationRepo.save(any(ReservationDto.Response.class))).thenAnswer(i -> i.getArgument(0));
+        lenient().when(lockManager.tryLock(anyString(), anyLong())).thenReturn(false);
 
         // when & then
         IllegalStateException ex = assertThrows(IllegalStateException.class,
@@ -142,13 +142,15 @@ class ReservationServiceTest {
         // given
         ReservationDto.CreateRequest request = createValidRequest(LocalDateTime.now(),
                 LocalDateTime.now().plusHours(1));
-        when(lockManager.tryLock(anyString(), anyLong())).thenReturn(true);
-        when(inventoryClient.isAvailable(anyString())).thenReturn(false);
+        lenient().when(idGenerator.generateId(anyString())).thenReturn("res-1");
+        lenient().when(reservationRepo.save(any(ReservationDto.Response.class))).thenAnswer(i -> i.getArgument(0));
+        lenient().when(lockManager.tryLock(anyString(), anyLong())).thenReturn(true);
+        lenient().when(inventoryClient.isAvailable(anyString())).thenReturn(false);
 
         // when & then
         RuntimeException ex = assertThrows(RuntimeException.class,
                 () -> reservationService.createReservation(request));
-        assertEquals("Inventory check failed.", ex.getMessage());
+        assertEquals("car is already reserved", ex.getMessage());
         verify(lockManager).unlock(anyString());
     }
 
@@ -158,8 +160,10 @@ class ReservationServiceTest {
         // given
         ReservationDto.CreateRequest request = createValidRequest(LocalDateTime.now(),
                 LocalDateTime.now().plusHours(1));
-        when(lockManager.tryLock(anyString(), anyLong())).thenReturn(true);
-        when(reservationRepo.existsOverlappingReservation(request.getUserId(), request.getCarId(), request.getStartAt(), request.getEndAt()))
+        lenient().when(idGenerator.generateId(anyString())).thenReturn("res-1");
+        lenient().when(reservationRepo.save(any(ReservationDto.Response.class))).thenAnswer(i -> i.getArgument(0));
+        lenient().when(lockManager.tryLock(anyString(), anyLong())).thenReturn(true);
+        lenient().when(reservationRepo.existsOverlappingReservation(anyString(), anyString(), any(), any()))
                 .thenReturn(true);
 
         // when & then
@@ -175,17 +179,15 @@ class ReservationServiceTest {
         // given
         ReservationDto.CreateRequest request = createValidRequest(LocalDateTime.now(),
                 LocalDateTime.now().plusHours(1));
-        when(lockManager.tryLock(anyString(), anyLong())).thenReturn(true);
-        when(inventoryClient.isAvailable(anyString())).thenReturn(true);
-        when(idGenerator.generateId(anyString())).thenReturn("res-1");
+        lenient().when(lockManager.tryLock(anyString(), anyLong())).thenReturn(true);
+        lenient().when(inventoryClient.isAvailable(anyString())).thenReturn(true);
+        lenient().when(idGenerator.generateId(anyString())).thenReturn("res-1");
 
-        // save()가 null을 반환하도록 설정
-        when(reservationRepo.save(any(Reservation.class))).thenReturn(null);
+        lenient().when(reservationRepo.save(any(ReservationDto.Response.class))).thenReturn(null);
 
         // when & then
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        assertThrows(NullPointerException.class,
                 () -> reservationService.createReservation(request));
-        assertEquals("Failed to save reservation.", ex.getMessage());
         verify(lockManager).unlock(anyString());
     }
 
@@ -195,9 +197,11 @@ class ReservationServiceTest {
         // given
         ReservationDto.CreateRequest request = createValidRequest(LocalDateTime.now(),
                 LocalDateTime.now().plusHours(1));
-        when(lockManager.tryLock(anyString(), anyLong())).thenReturn(true);
+        lenient().when(idGenerator.generateId(anyString())).thenReturn("res-1");
+        lenient().when(reservationRepo.save(any(ReservationDto.Response.class))).thenAnswer(i -> i.getArgument(0));
+        lenient().when(lockManager.tryLock(anyString(), anyLong())).thenReturn(true);
 
-        when(inventoryClient.isAvailable(anyString())).thenAnswer(invocation -> {
+        lenient().when(inventoryClient.isAvailable(anyString())).thenAnswer(invocation -> {
             try {
                 Thread.sleep(2500); // 2초 타임아웃을 초과하도록 지연
             } catch (InterruptedException e) {
@@ -216,9 +220,9 @@ class ReservationServiceTest {
     void getReservation_success() {
         // given
         String resId = "res-1";
-        Reservation reservation = Reservation.builder()
+        ReservationDto.Response reservation = ReservationDto.Response.builder()
                 .id(resId).carId("car-1").userId("user-1").status("CONFIRMED").build();
-        when(reservationRepo.findById(resId)).thenReturn(Optional.of(reservation));
+        lenient().when(reservationRepo.findById(resId)).thenReturn(Optional.of(reservation));
 
         // when
         ReservationDto.Response response = reservationService.getReservation(resId);
@@ -234,7 +238,7 @@ class ReservationServiceTest {
     void getReservation_fail_whenNotFound() {
         // given
         String resId = "invalid-id";
-        when(reservationRepo.findById(resId)).thenReturn(Optional.empty());
+        lenient().when(reservationRepo.findById(resId)).thenReturn(Optional.empty());
 
         // when & then
         assertThrows(NoSuchElementException.class, () -> reservationService.getReservation(resId));

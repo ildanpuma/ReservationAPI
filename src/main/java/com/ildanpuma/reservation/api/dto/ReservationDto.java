@@ -31,7 +31,7 @@ public class ReservationDto {
     }
 
     @Getter
-    @Builder
+    @Builder(toBuilder = true)
     public static class Response {
         private String id;
         private String carId;

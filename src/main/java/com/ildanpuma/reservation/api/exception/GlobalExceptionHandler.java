@@ -1,5 +1,8 @@
 package com.ildanpuma.reservation.api.exception;
 
+import com.ildanpuma.reservation.domain.FailureLog;
+import com.ildanpuma.reservation.domain.FailureLogRepository;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -9,15 +12,26 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.TimeoutException;
 
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private final FailureLogRepository failureLogRepository;
+
+    private void saveFailureLog(Exception ex) {
+        failureLogRepository.save(FailureLog.builder()
+                .timestamp(LocalDateTime.now())
+                .exceptionType(ex.getClass().getSimpleName())
+                .message(ex.getMessage())
+                .build());
+    }
 
     /**
      * DTO 검증 예외 처리 (@NotNull, @Size)
@@ -42,6 +56,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> handleNotFoundException(NoSuchElementException ex) {
         log.warn("NoSuchElementException: {}", ex.getMessage());
+        saveFailureLog(ex);
 
         Map<String, String> error = new HashMap<>();
         error.put("message", "요청하신 정보를 찾을 수 없습니다.");
@@ -68,6 +83,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, String>> handleLockException(IllegalStateException ex) {
         log.warn("Lock/Concurrency conflict: {}", ex.getMessage(), ex);
+        saveFailureLog(ex);
 
         Map<String, String> error = new HashMap<>();
         error.put("message", "이미 처리 중이거나 이미 처리된 예약 요청입니다.");
@@ -81,6 +97,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TimeoutException.class)
     public ResponseEntity<Map<String, String>> handleTimeoutException(TimeoutException ex) {
         log.error("TimeoutException during external Service call: {}", ex.getMessage(), ex);
+        saveFailureLog(ex);
 
         Map<String, String> error = new HashMap<>();
         error.put("message", "서비스 이용에 불편을 드려 죄송합니다.\n 잠시 시스템이 불안정하여 예약을 완료하지 못했습니다.\n 잠시 후 다시 시도해 주세요.");
@@ -93,6 +110,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<Map<String, String>> handleRuntimeException(RuntimeException ex) {
         log.warn("Runtime exception occurred: {}", ex.getMessage(), ex);
+        saveFailureLog(ex);
         
         Map<String, String> error = new HashMap<>();
         
@@ -116,6 +134,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneralException(Exception ex) {
         log.error("Unhandled Exception: {}", ex.getMessage(), ex);
+        saveFailureLog(ex);
 
         Map<String, String> error = new HashMap<>();
         error.put("message", "서비스 이용에 불편을 드려 죄송합니다.\n 잠시 시스템이 불안정하여 예약을 완료하지 못했습니다.\n 잠시 후 다시 시도해 주세요.");
