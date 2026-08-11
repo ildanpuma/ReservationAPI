@@ -31,7 +31,7 @@ public class GlobalExceptionHandler {
 
         Map<String, String> errorResponse = new HashMap<>();
         errorResponse.put("message", "필수 정보 칸이 비어있습니다.");
-        
+
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
@@ -42,7 +42,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> handleNotFoundException(NoSuchElementException ex) {
         log.warn("NoSuchElementException: {}", ex.getMessage());
-        
+
         Map<String, String> error = new HashMap<>();
         error.put("message", "요청하신 정보를 찾을 수 없습니다.");
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
@@ -55,7 +55,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgumentException(IllegalArgumentException ex) {
         log.warn("IllegalArgumentException: {}", ex.getMessage(), ex);
-        
+
         Map<String, String> error = new HashMap<>();
         error.put("message", "잘못된 요청입니다. 입력값을 다시 확인해 주세요.");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
@@ -68,7 +68,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, String>> handleLockException(IllegalStateException ex) {
         log.warn("Lock/Concurrency conflict: {}", ex.getMessage(), ex);
-        
+
         Map<String, String> error = new HashMap<>();
         error.put("message", "이미 처리 중이거나 이미 처리된 예약 요청입니다.");
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
@@ -81,10 +81,32 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TimeoutException.class)
     public ResponseEntity<Map<String, String>> handleTimeoutException(TimeoutException ex) {
         log.error("TimeoutException during external Service call: {}", ex.getMessage(), ex);
-        
+
         Map<String, String> error = new HashMap<>();
         error.put("message", "서비스 이용에 불편을 드려 죄송합니다.\n 잠시 시스템이 불안정하여 예약을 완료하지 못했습니다.\n 잠시 후 다시 시도해 주세요.");
         return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).body(error);
+    }
+
+    /**
+     * 런타임 예외 처리 (저장 실패, 재고 부족 등)
+     */
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<Map<String, String>> handleRuntimeException(RuntimeException ex) {
+        log.warn("Runtime exception occurred: {}", ex.getMessage(), ex);
+        
+        Map<String, String> error = new HashMap<>();
+        
+        if ("car is already reserved".equals(ex.getMessage())) {
+            error.put("message", "요청하신 차량은 현재 예약할 수 없는 상태(재고 없음)입니다.");
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+        } else if ("Failed to save reservation.".equals(ex.getMessage())) {
+            error.put("message", "예약 정보 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+        
+        // 그 외 RuntimeException은 일반 에러로 처리
+        error.put("message", "서비스 이용에 불편을 드려 죄송합니다.\n 잠시 시스템이 불안정하여 예약을 완료하지 못했습니다.\n 잠시 후 다시 시도해 주세요.");
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 
     /**
@@ -94,7 +116,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneralException(Exception ex) {
         log.error("Unhandled Exception: {}", ex.getMessage(), ex);
-        
+
         Map<String, String> error = new HashMap<>();
         error.put("message", "서비스 이용에 불편을 드려 죄송합니다.\n 잠시 시스템이 불안정하여 예약을 완료하지 못했습니다.\n 잠시 후 다시 시도해 주세요.");
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);

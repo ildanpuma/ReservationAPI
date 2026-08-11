@@ -32,7 +32,8 @@ public class ReservationService {
         }
 
         // 락키 생성
-        String lockKey = String.format("lock:reservation:car:%s", request.getCarId());
+        String lockKey = String.format("lock:reservation:car:%s,start:%s,end:%s", request.getCarId(),
+                request.getStartAt(), request.getEndAt());
 
         // 락 유지
         if (!lockManager.tryLock(lockKey, 3000)) {
@@ -68,7 +69,7 @@ public class ReservationService {
                 }
                 return savedReservation.getId();
             } else {
-                throw new RuntimeException("Inventory check failed.");
+                throw new RuntimeException("car is already reserved");
             }
         } catch (CompletionException e) {
             if (e.getCause() instanceof TimeoutException) {

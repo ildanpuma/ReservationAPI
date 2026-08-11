@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservation API UI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg-color: #0f172a;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--bg-color), #1e1b4b);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        h1 {
+            font-weight: 700;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            margin-bottom: 3rem;
+            font-size: 1.1rem;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.5rem;
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .spinner {
+            display: none;
+            width: 1.2rem;
+            height: 1.2rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .result-box {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 0.5rem;
+            border: 1px solid var(--glass-border);
+            font-family: monospace;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+            min-height: 100px;
+            color: #a7f3d0;
+        }
+
+        .result-box.error {
+            color: #fca5a5;
+        }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: var(--success);
+            color: #fff;
+            text-align: center;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            position: fixed;
+            z-index: 1;
+            bottom: 30px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            transition: opacity 0.3s, transform 0.3s;
+            transform: translateY(20px);
+            opacity: 0;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #toast.error {
+            background-color: var(--danger);
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Reservation API</h1>
+    <p class="subtitle">Real-time Testing Interface</p>
+
+    <div class="container">
+        <!-- Create Reservation Card -->
+        <div class="card">
+            <h2>✨ 새 예약 생성</h2>
+            <form id="createForm">
+                <div class="form-group">
+                    <label for="userId">사용자 ID (User ID)</label>
+                    <input type="text" id="userId" placeholder="예: user-123" required>
+                </div>
+                <div class="form-group">
+                    <label for="carId">차량 ID (Car ID)</label>
+                    <input type="text" id="carId" placeholder="예: car-001" required>
+                </div>
+                <div class="form-group">
+                    <label for="startAt">시작 시간 (Start Time)</label>
+                    <input type="datetime-local" id="startAt" required>
+                </div>
+                <div class="form-group">
+                    <label for="endAt">종료 시간 (End Time)</label>
+                    <input type="datetime-local" id="endAt" required>
+                </div>
+                <button type="submit" id="submitBtn">
+                    <span class="spinner" id="createSpinner"></span>
+                    예약 요청 (POST)
+                </button>
+            </form>
+            <div id="createResult" class="result-box">결과가 여기에 표시됩니다.</div>
+        </div>
+
+        <!-- Query Reservation Card -->
+        <div class="card">
+            <h2>🔍 예약 조회</h2>
+            <form id="queryForm">
+                <div class="form-group">
+                    <label for="reservationId">예약 번호 (Reservation ID)</label>
+                    <input type="text" id="reservationId" placeholder="예약 완료 시 반환된 ID 입력" required>
+                </div>
+                <button type="submit" id="queryBtn" style="background: #10b981;">
+                    <span class="spinner" id="querySpinner"></span>
+                    예약 조회 (GET)
+                </button>
+            </form>
+            <div id="queryResult" class="result-box">결과가 여기에 표시됩니다.</div>
+        </div>
+    </div>
+
+    <div id="toast">메시지</div>
+
+    <script>
+        // Set default datetime to tomorrow
+        window.addEventListener('DOMContentLoaded', () => {
+            const now = new Date();
+            now.setDate(now.getDate() + 1);
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('startAt').value = now.toISOString().slice(0, 16);
+
+            now.setDate(now.getDate() + 1);
+            document.getElementById('endAt').value = now.toISOString().slice(0, 16);
+        });
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById("toast");
+            toast.textContent = message;
+            toast.className = isError ? "show error" : "show";
+            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        // Create Reservation
+        document.getElementById('createForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const spinner = document.getElementById('createSpinner');
+            const resultBox = document.getElementById('createResult');
+
+            btn.disabled = true;
+            spinner.style.display = 'block';
+            resultBox.textContent = '처리 중... (최대 3초 지연 모사)';
+            resultBox.classList.remove('error');
+
+            const payload = {
+                userId: document.getElementById('userId').value,
+                carId: document.getElementById('carId').value,
+                startAt: document.getElementById('startAt').value + ":00",
+                endAt: document.getElementById('endAt').value + ":00"
+            };
+
+            try {
+                const response = await fetch('/api/reservations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                resultBox.textContent = JSON.stringify(data, null, 2);
+
+                if (response.ok) {
+                    showToast('예약이 성공적으로 생성되었습니다!');
+                    // Auto-fill query input
+                    document.getElementById('reservationId').value = data.id;
+                } else {
+                    resultBox.classList.add('error');
+                    showToast('예약 생성 실패', true);
+                }
+            } catch (error) {
+                resultBox.classList.add('error');
+                resultBox.textContent = '서버 통신 오류: ' + error.message;
+                showToast('네트워크 오류', true);
+            } finally {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+            }
+        });
+
+        // Query Reservation
+        document.getElementById('queryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('queryBtn');
+            const spinner = document.getElementById('querySpinner');
+            const resultBox = document.getElementById('queryResult');
+            const id = document.getElementById('reservationId').value;
+
+            btn.disabled = true;
+            spinner.style.display = 'block';
+            resultBox.classList.remove('error');
+
+            try {
+                const response = await fetch(`/api/reservations/${id}`);
+                const data = await response.json();
+                resultBox.textContent = JSON.stringify(data, null, 2);
+
+                if (response.ok) {
+                    showToast('조회 성공!');
+                } else {
+                    resultBox.classList.add('error');
+                    showToast('조회 실패', true);
+                }
+            } catch (error) {
+                resultBox.classList.add('error');
+                resultBox.textContent = '서버 통신 오류: ' + error.message;
+                showToast('네트워크 오류', true);
+            } finally {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+
+</html>

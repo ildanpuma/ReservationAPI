@@ -4,19 +4,14 @@ import com.ildanpuma.reservation.domain.Reservation;
 import com.ildanpuma.reservation.domain.ReservationIdGenerator;
 import com.ildanpuma.reservation.domain.ReservationRepo;
 import com.ildanpuma.reservation.infrastructure.InventoryClient;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDateTime;
 
@@ -27,13 +22,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(classes = { com.ildanpuma.reservation.ReservationApiApplication.class,
-                ReservationApiIntegrationTest.MockConfig.class })
+@SpringBootTest
+@AutoConfigureMockMvc
 class ReservationApiIntegrationTest {
 
         @Autowired
-        private WebApplicationContext context;
-
         private MockMvc mockMvc;
 
         @Autowired
@@ -42,22 +35,8 @@ class ReservationApiIntegrationTest {
         @Autowired
         private ReservationIdGenerator idGenerator;
 
-        @Autowired
+        @MockitoBean
         private InventoryClient inventoryClient;
-
-        @TestConfiguration
-        static class MockConfig {
-                @Bean
-                @Primary
-                public InventoryClient inventoryClientMock() {
-                        return Mockito.mock(InventoryClient.class);
-                }
-        }
-
-        @BeforeEach
-        public void setup() {
-                this.mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
-        }
 
         @Test
         @DisplayName("정상적인 값을 입력받고 모든 절차가 정상적으로 끝났을 때의 상황")
