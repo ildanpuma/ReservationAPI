@@ -1,6 +1,6 @@
 package com.ildanpuma.reservation.api;
 
-import com.ildanpuma.reservation.domain.Reservation;
+import com.ildanpuma.reservation.api.dto.ReservationDto;
 import com.ildanpuma.reservation.domain.ReservationIdGenerator;
 import com.ildanpuma.reservation.domain.ReservationRepo;
 import com.ildanpuma.reservation.infrastructure.InventoryClient;
@@ -84,6 +84,7 @@ class ReservationApiIntegrationTest {
                                 .andExpect(status().isGatewayTimeout())
                                 .andExpect(jsonPath("$.message")
                                                 .value(org.hamcrest.Matchers.containsString("잠시 시스템이 불안정하여")));
+
         }
 
         @Test
@@ -94,7 +95,7 @@ class ReservationApiIntegrationTest {
 
                 // given
                 String expectedId = idGenerator.generateId("user-3");
-                Reservation reservation = Reservation.builder()
+                ReservationDto.Response reservation = ReservationDto.Response.builder()
                                 .id(expectedId)
                                 .carId("car-300")
                                 .userId("user-3")
@@ -123,7 +124,7 @@ class ReservationApiIntegrationTest {
 
                 // given: 이미 확정된 예약이 DB에 존재함
                 String expectedId = idGenerator.generateId("user-4");
-                Reservation existingReservation = Reservation.builder()
+                ReservationDto.Response existingReservation = ReservationDto.Response.builder()
                                 .id(expectedId)
                                 .carId("car-400")
                                 .userId("user-4")

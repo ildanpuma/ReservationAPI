@@ -1,6 +1,6 @@
 package com.ildanpuma.reservation.infrastructure;
 
-import com.ildanpuma.reservation.domain.Reservation;
+import com.ildanpuma.reservation.api.dto.ReservationDto;
 import com.ildanpuma.reservation.domain.ReservationRepo;
 import org.springframework.stereotype.Repository;
 
@@ -11,16 +11,16 @@ import java.util.concurrent.ConcurrentHashMap;
 @Repository
 public class DefaultReservationRepo implements ReservationRepo {
 
-    private final Map<String, Reservation> store = new ConcurrentHashMap<>();
+    private final Map<String, ReservationDto.Response> store = new ConcurrentHashMap<>();
 
     @Override
-    public Reservation save(Reservation reservation) {
+    public ReservationDto.Response save(ReservationDto.Response reservation) {
         store.put(reservation.getId(), reservation);
         return reservation;
     }
 
     @Override
-    public Optional<Reservation> findById(String id) {
+    public Optional<ReservationDto.Response> findById(String id) {
         return Optional.ofNullable(store.get(id));
     }
 

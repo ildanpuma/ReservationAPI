@@ -1,7 +1,6 @@
 package com.ildanpuma.reservation.application;
 
 import com.ildanpuma.reservation.api.dto.ReservationDto;
-import com.ildanpuma.reservation.domain.Reservation;
 import com.ildanpuma.reservation.domain.ReservationIdGenerator;
 import com.ildanpuma.reservation.domain.ReservationRepo;
 import com.ildanpuma.reservation.infrastructure.InventoryClient;
@@ -31,7 +30,6 @@ public class ReservationService {
             throw new IllegalArgumentException("Invalid date range: end time is before start time.");
         }
 
-        // 락키 생성
         String lockKey = String.format("lock:reservation:car:%s,start:%s,end:%s", request.getCarId(),
                 request.getStartAt(), request.getEndAt());
 
@@ -40,7 +38,6 @@ public class ReservationService {
             throw new IllegalStateException("Reservation request is already being processed or has been completed.");
         }
 
-        // 정상응답이면 저장, 지연이면 timeout, 에러면 사용자에게 에러 응답
         try {
             // 중복 예약 검증
             if (reservationRepo.existsOverlappingReservation(request.getUserId(), request.getCarId(),
@@ -48,26 +45,36 @@ public class ReservationService {
                 throw new IllegalStateException("A conflicting reservation already exists.");
             }
 
-            boolean isAvailable = CompletableFuture
-                    .supplyAsync(() -> inventoryClient.isAvailable(request.getCarId()))
-                    .orTimeout(2, TimeUnit.SECONDS)
-                    .join();
+            boolean isAvailable = false;
+            int maxRetries = 2;
+            final String carId = request.getCarId();
+            for (int attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    isAvailable = CompletableFuture
+                            .supplyAsync(() -> inventoryClient.isAvailable(carId))
+                            .orTimeout(2, TimeUnit.SECONDS)
+                            .join();
+                    break; // 정상 응답 시 루프 탈출
+                } catch (CompletionException e) {
+                    if (attempt < maxRetries) {
+                        continue;
+                    }
+                    throw e; // 최대 재시도 횟수 초과 시 예외 던짐
+                }
+            }
 
             if (isAvailable) {
-                Reservation reservation = Reservation.builder()
-                        .id(idGenerator.generateId(request.getUserId()))
+                String id = idGenerator.generateId(request.getUserId());
+                ReservationDto.Response reservation = ReservationDto.Response.builder()
+                        .id(id)
                         .carId(request.getCarId())
                         .userId(request.getUserId())
                         .startAt(request.getStartAt())
                         .endAt(request.getEndAt())
                         .status("CONFIRMED")
                         .build();
-                Reservation savedReservation = reservationRepo.save(reservation);
-                // 저장성공 유무 확인
-                if (savedReservation == null) {
-                    throw new RuntimeException("Failed to save reservation.");
-                }
-                return savedReservation.getId();
+                reservation = reservationRepo.save(reservation);
+                return reservation.getId();
             } else {
                 throw new RuntimeException("car is already reserved");
             }
@@ -76,8 +83,6 @@ public class ReservationService {
                 throw (TimeoutException) e.getCause();
             }
             throw e;
-        } catch (Exception e) {
-            throw e;
         } finally {
             // 작업이 성공하든 예외가 발생하든 반드시 락 해제
             lockManager.unlock(lockKey);
@@ -85,16 +90,7 @@ public class ReservationService {
     }
 
     public ReservationDto.Response getReservation(String id) {
-        Reservation reservation = reservationRepo.findById(id)
+        return reservationRepo.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Reservation not found."));
-
-        return ReservationDto.Response.builder()
-                .id(reservation.getId())
-                .carId(reservation.getCarId())
-                .userId(reservation.getUserId())
-                .startAt(reservation.getStartAt())
-                .endAt(reservation.getEndAt())
-                .status(reservation.getStatus())
-                .build();
     }
 }
