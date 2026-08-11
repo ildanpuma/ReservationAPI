@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.concurrent.TimeoutException;
 
 @RestControllerAdvice
@@ -32,6 +33,19 @@ public class GlobalExceptionHandler {
         errorResponse.put("message", "필수 정보 칸이 비어있습니다.");
         
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    /**
+     * 리소스 조회 실패 예외 처리 (NoSuchElementException)
+     * 상태 코드: 404 Not Found
+     */
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<Map<String, String>> handleNotFoundException(NoSuchElementException ex) {
+        log.warn("NoSuchElementException: {}", ex.getMessage());
+        
+        Map<String, String> error = new HashMap<>();
+        error.put("message", "요청하신 정보를 찾을 수 없습니다.");
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
     /**
