@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import java.util.List;
 import java.util.Map;
+import com.ildanpuma.reservation.domain.FailureLogRepository;
 
 @RestController
 @RequestMapping("/api/reservations")
@@ -20,6 +22,7 @@ import java.util.Map;
 public class ReservationController {
 
     private final ReservationService reservationService;
+    private final FailureLogRepository failureLogRepository;
 
     @PostMapping
     public ResponseEntity<Map<String, String>> createReservation(@Valid @RequestBody ReservationDto.CreateRequest request) throws Exception {
@@ -33,4 +36,8 @@ public class ReservationController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/faillist/{limit}")
+    public ResponseEntity<List<com.ildanpuma.reservation.domain.FailureLog>> getFailList(@PathVariable int limit) {
+        return ResponseEntity.ok(failureLogRepository.findRecentLogs(limit));
+    }
 }
